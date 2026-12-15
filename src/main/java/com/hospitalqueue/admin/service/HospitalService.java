@@ -21,7 +21,9 @@ import com.hospitalqueue.common.exception.ApiException;
 /**
  * Business logic for hospital onboarding and lookup.
  *
- * <p>Reads are cached in Redis; creating a hospital evicts the cache after the transaction commits.
+ * <p>Reads are cached in Redis. List pages carry the version token of the "hospitals" family in their key (see
+ * {@code CacheVersions}); creating a hospital evicts that token after the transaction commits, which makes every cached
+ * page unreachable at once. A single hospital never changes, so its cached entry stays valid.
  * Other modules must call {@link #exists(UUID)} instead of reading the hospital table.
  */
 @Service
@@ -44,7 +46,7 @@ public class HospitalService {
      * @throws ApiException 409 {@code HOSPITAL_EXISTS} when the same name and address already exist
      */
     @Transactional
-    @CacheEvict(cacheNames = CacheNames.HOSPITALS, allEntries = true)
+    @CacheEvict(cacheNames = CacheNames.VERSIONS, key = "'" + CacheNames.HOSPITALS + "'")
     public HospitalResponse create(CreateHospitalRequest request) {
         String name = request.name().trim();
         String address = request.address().trim();
@@ -64,7 +66,8 @@ public class HospitalService {
      * @return the requested page
      */
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = CacheNames.HOSPITALS, key = "'page:' + #page + ':' + #size")
+    @Cacheable(cacheNames = CacheNames.HOSPITALS,
+            key = "'v' + @cacheVersions.of('" + CacheNames.HOSPITALS + "') + ':page:' + #page + ':' + #size")
     public PageResponse<HospitalResponse> list(int page, int size) {
         Page<Hospital> result = hospitalRepository.findAll(PageRequest.of(page, size, Sort.by("name").and(Sort.by("id"))));
         return PageResponse.of(result, this::toResponse);

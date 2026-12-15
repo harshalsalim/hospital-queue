@@ -15,6 +15,12 @@ public final class CacheNames {
     /** Live queue snapshot of a session; lives for only a few seconds and is cleared on every queue change. */
     public static final String QUEUE = "queue";
 
+    /** Pharmacy directory pages and single pharmacies. */
+    public static final String PHARMACIES = "pharmacies";
+
+    /** Version tokens of cache families, see {@link CacheVersions}. */
+    public static final String VERSIONS = "cache-versions";
+
     private CacheNames() {
     }
 }

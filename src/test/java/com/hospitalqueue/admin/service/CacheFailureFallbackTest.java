@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.hospitalqueue.admin.repository.HospitalRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -26,6 +25,7 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import com.hospitalqueue.admin.dto.CreateHospitalRequest;
 import com.hospitalqueue.admin.dto.HospitalResponse;
 import com.hospitalqueue.admin.entity.Hospital;
+import com.hospitalqueue.admin.repository.HospitalRepository;
 import com.hospitalqueue.common.config.CacheErrorConfig;
 import com.hospitalqueue.common.config.CacheNames;
 
@@ -54,6 +54,11 @@ class CacheFailureFallbackTest {
         }
 
         @Override
+        public void evict(Object key) {
+            throw new IllegalStateException("redis is down (evict)");
+        }
+
+        @Override
         public void clear() {
             throw new IllegalStateException("redis is down (clear)");
         }
@@ -67,7 +72,7 @@ class CacheFailureFallbackTest {
         @Bean
         SimpleCacheManager cacheManager() {
             SimpleCacheManager manager = new SimpleCacheManager();
-            manager.setCaches(List.of(new FailingCache(CacheNames.HOSPITALS)));
+            manager.setCaches(List.of(new FailingCache(CacheNames.HOSPITALS), new FailingCache(CacheNames.VERSIONS)));
             return manager;
         }
 

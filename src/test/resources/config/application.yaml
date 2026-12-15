@@ -1,0 +1,13 @@
+# Extra settings for the TESTS only. This file lives in src/test/resources/config/, so it is merged with (and overrides)
+# the main application.yaml instead of replacing it.
+spring:
+  data:
+    redis:
+      # Tests run on a busy developer machine next to Docker: be patient instead of failing on a slow moment.
+      timeout: 3s
+      connect-timeout: 3s
+
+app:
+  cache:
+    # A cache error in a test must fail the test loudly with the real exception, never be hidden.
+    fail-fast: true

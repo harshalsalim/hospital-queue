@@ -29,6 +29,7 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import com.hospitalqueue.admin.service.HospitalService;
 import com.hospitalqueue.admin.service.SpecialtyService;
 import com.hospitalqueue.common.config.CacheNames;
+import com.hospitalqueue.common.config.CacheVersions;
 import com.hospitalqueue.common.exception.ApiException;
 import com.hospitalqueue.doctor.dto.CreateDoctorRequest;
 import com.hospitalqueue.doctor.entity.Doctor;
@@ -51,7 +52,12 @@ class DoctorCachingTest {
 
         @Bean
         CacheManager cacheManager() {
-            return new ConcurrentMapCacheManager(CacheNames.DOCTORS);
+            return new ConcurrentMapCacheManager(CacheNames.DOCTORS, CacheNames.VERSIONS);
+        }
+
+        @Bean
+        CacheVersions cacheVersions() {
+            return new CacheVersions();
         }
 
         @Bean

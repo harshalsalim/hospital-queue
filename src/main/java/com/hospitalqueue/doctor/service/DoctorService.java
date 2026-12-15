@@ -26,7 +26,9 @@ import com.hospitalqueue.doctor.repository.DoctorRepository;
  *
  * <p>Hospitals and specialties belong to the admin module, so they are checked through
  * {@link HospitalService} and {@link SpecialtyService}, never through their tables.
- * Reads are cached in Redis; adding a doctor evicts the cache after the transaction commits.
+ * Discovery pages are cached in Redis with the version token of the "doctors" family in their key (see
+ * {@code CacheVersions}); adding a doctor evicts that token after the transaction commits, which makes every cached page
+ * unreachable at once. A single doctor never changes, so its cached entry stays valid.
  */
 @Service
 public class DoctorService {
@@ -55,7 +57,7 @@ public class DoctorService {
      *                      specialty does not exist, 409 {@code DOCTOR_REGISTRATION_EXISTS} for a duplicate
      */
     @Transactional
-    @CacheEvict(cacheNames = CacheNames.DOCTORS, allEntries = true)
+    @CacheEvict(cacheNames = CacheNames.VERSIONS, key = "'" + CacheNames.DOCTORS + "'")
     public DoctorResponse create(UUID hospitalId, CreateDoctorRequest request) {
         if (!hospitalService.exists(hospitalId)) {
             throw ApiException.notFound("Hospital", hospitalId);
@@ -88,7 +90,8 @@ public class DoctorService {
      */
     @Transactional(readOnly = true)
     @Cacheable(cacheNames = CacheNames.DOCTORS,
-            key = "'h:' + #hospitalId + ':s:' + #specialtyId + ':p:' + #page + ':' + #size")
+            key = "'v' + @cacheVersions.of('" + CacheNames.DOCTORS + "') + ':h:' + #hospitalId + ':s:' + #specialtyId"
+                    + " + ':p:' + #page + ':' + #size")
     public PageResponse<DoctorResponse> list(UUID hospitalId, UUID specialtyId, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("name").and(Sort.by("id")));
         Page<Doctor> result;

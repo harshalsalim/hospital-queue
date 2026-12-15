@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.hospitalqueue.admin.repository.HospitalRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -32,8 +31,10 @@ import com.hospitalqueue.admin.dto.CreateHospitalRequest;
 import com.hospitalqueue.admin.dto.CreateSpecialtyRequest;
 import com.hospitalqueue.admin.entity.Hospital;
 import com.hospitalqueue.admin.entity.Specialty;
+import com.hospitalqueue.admin.repository.HospitalRepository;
 import com.hospitalqueue.admin.repository.SpecialtyRepository;
 import com.hospitalqueue.common.config.CacheNames;
+import com.hospitalqueue.common.config.CacheVersions;
 import com.hospitalqueue.common.exception.ApiException;
 
 /**
@@ -50,7 +51,12 @@ class AdminCachingTest {
 
         @Bean
         CacheManager cacheManager() {
-            return new ConcurrentMapCacheManager(CacheNames.HOSPITALS, CacheNames.SPECIALTIES);
+            return new ConcurrentMapCacheManager(CacheNames.HOSPITALS, CacheNames.SPECIALTIES, CacheNames.VERSIONS);
+        }
+
+        @Bean
+        CacheVersions cacheVersions() {
+            return new CacheVersions();
         }
 
         @Bean
@@ -139,7 +145,22 @@ class AdminCachingTest {
     }
 
     @Test
-    void hospitalCreate_evictsCachedReads() {
+    void hospitalCreate_makesTheEarlierListPagesUnreachable() {
+        Page<Hospital> emptyPage = new PageImpl<>(List.of(), PageRequest.of(0, 20), 0);
+        when(hospitalRepository.findAll(any(Pageable.class))).thenReturn(emptyPage);
+        when(hospitalRepository.save(any(Hospital.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        hospitalService.list(0, 20);
+        hospitalService.list(1, 20);
+        hospitalService.create(new CreateHospitalRequest("New Hospital", "New Address"));
+        hospitalService.list(0, 20);
+        hospitalService.list(1, 20);
+
+        verify(hospitalRepository, times(4)).findAll(any(Pageable.class));
+    }
+
+    @Test
+    void hospitalCreate_leavesASingleCachedHospitalAloneBecauseHospitalsNeverChange() {
         UUID id = UUID.randomUUID();
         when(hospitalRepository.findById(id)).thenReturn(Optional.of(new Hospital("City Hospital", "MG Road")));
         when(hospitalRepository.save(any(Hospital.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -148,7 +169,7 @@ class AdminCachingTest {
         hospitalService.create(new CreateHospitalRequest("New Hospital", "New Address"));
         hospitalService.get(id);
 
-        verify(hospitalRepository, times(2)).findById(id);
+        verify(hospitalRepository, times(1)).findById(id);
     }
 
     // ---- specialties ----

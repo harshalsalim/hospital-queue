@@ -18,8 +18,9 @@ import com.hospitalqueue.common.exception.ApiException;
 /**
  * Business logic for the specialty list used by doctor discovery.
  *
- * <p>The list is read very often and changes rarely, so it is cached in Redis for an hour
- * and evicted whenever a specialty is created.
+ * <p>The list is read very often and changes rarely, so it is cached in Redis for an hour. Its key carries the version
+ * token of the "specialties" family (see {@code CacheVersions}); creating a specialty evicts that token after the
+ * transaction commits, which makes the cached list unreachable at once.
  */
 @Service
 public class SpecialtyService {
@@ -40,7 +41,7 @@ public class SpecialtyService {
      * @throws ApiException 409 {@code SPECIALTY_EXISTS} when the name is already used
      */
     @Transactional
-    @CacheEvict(cacheNames = CacheNames.SPECIALTIES, allEntries = true)
+    @CacheEvict(cacheNames = CacheNames.VERSIONS, key = "'" + CacheNames.SPECIALTIES + "'")
     public SpecialtyResponse create(CreateSpecialtyRequest request) {
         String name = request.name().trim();
         if (specialtyRepository.existsByNameIgnoreCase(name)) {
@@ -56,7 +57,8 @@ public class SpecialtyService {
      * @return all specialties
      */
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = CacheNames.SPECIALTIES, key = "'all'")
+    @Cacheable(cacheNames = CacheNames.SPECIALTIES,
+            key = "'v' + @cacheVersions.of('" + CacheNames.SPECIALTIES + "') + ':all'")
     public List<SpecialtyResponse> list() {
         return specialtyRepository.findAllByOrderByNameAsc().stream().map(this::toResponse).toList();
     }
