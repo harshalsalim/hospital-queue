@@ -28,7 +28,9 @@ class DatabaseGuardsTest {
             "uq_hospital_name_address",                 // V4
             "ex_slot_no_overlap",                       // V5
             "uq_fee_ledger_pending_patient_slot",       // V6
-            "uq_token_one_in_consultation_per_slot");   // V7
+            "uq_token_one_in_consultation_per_slot",    // V7
+            "uq_pharmacy_order_prescription_active",    // V1: one order per prescription that is not rejected
+            "uq_po_item_order_item");                   // V1: one line per medicine in an order
 
     @Autowired
     private JdbcClient jdbcClient;
