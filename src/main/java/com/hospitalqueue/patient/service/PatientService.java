@@ -1,6 +1,6 @@
-
 package com.hospitalqueue.patient.service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -75,6 +75,17 @@ public class PatientService {
     @Transactional(readOnly = true)
     public boolean exists(UUID id) {
         return patientRepository.existsById(id);
+    }
+
+    /**
+     * Looks up a patient's id by phone number. Used by phone-code sign-in.
+     *
+     * @param normalizedPhone the phone number in the stored form ({@code +91} and ten digits)
+     * @return the patient's id, or empty when nobody is registered with that number
+     */
+    @Transactional(readOnly = true)
+    public Optional<UUID> findIdByPhone(String normalizedPhone) {
+        return patientRepository.findByPhoneNumber(normalizedPhone).map(Patient::getId);
     }
 
     private static String blankToNull(String value) {

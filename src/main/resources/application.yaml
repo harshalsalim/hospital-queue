@@ -67,3 +67,32 @@ app:
     # The default below is a DEVELOPMENT key that is public in this file. Every real deployment must set the
     # environment variable FIELD_ENCRYPTION_KEY from a secret manager; losing the key means losing the data.
     field-encryption-key: ${FIELD_ENCRYPTION_KEY:aG9zcGl0YWwtcXVldWUtREVWLU9OTFkta2V5LTAwMDA=}
+
+    # HMAC secret that signs access tokens (at least 32 characters). The default below is a DEVELOPMENT secret that is
+    # public in this file. Every real deployment must set the environment variable JWT_SECRET from a secret manager.
+    jwt-secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
+    jwt-issuer: hospital-queue
+
+  auth:
+    # How long an access token is valid, in minutes.
+    access-token-minutes: 15
+    # After this many wrong passwords in a row an account is locked for lock-minutes.
+    max-failed-logins: 5
+    lock-minutes: 15
+    # How long a refresh token (the "stay signed in" token) lasts, in days. Each one works once and is replaced on use.
+    refresh-token-days: 14
+    # Phone-code (OTP) sign-in for patients: a code is valid for otp-minutes and allows otp-max-attempts guesses; at most
+    # otp-max-requests codes can be requested per phone number within otp-request-window-minutes.
+    otp-minutes: 5
+    otp-max-attempts: 5
+    otp-max-requests: 3
+    otp-request-window-minutes: 10
+    # DEVELOPMENT ONLY: true returns the code in the response (and logs it) instead of sending an SMS. Leave false in every
+    # real deployment, where an SMS provider must be configured; without one, requesting a code answers 503.
+    otp-stub-enabled: ${OTP_STUB_ENABLED:false}
+    # BCrypt work factor for password hashes (each +1 doubles the time). Do not lower it outside tests.
+    bcrypt-strength: 12
+    # Creates the FIRST system admin at start-up when no system admin exists yet. Leave both empty normally.
+    # Set both (password at least 12 characters) once, start the app, sign in, then remove them.
+    bootstrap-admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    bootstrap-admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}

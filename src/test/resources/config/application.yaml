@@ -11,3 +11,8 @@ app:
   cache:
     # A cache error in a test must fail the test loudly with the real exception, never be hidden.
     fail-fast: true
+  auth:
+    # Cheapest BCrypt setting, so tests that create accounts or codes stay fast.
+    bcrypt-strength: 4
+    # Lets the tests read the sign-in code from the response instead of needing an SMS provider.
+    otp-stub-enabled: true
